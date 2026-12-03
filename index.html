@@ -62,7 +62,21 @@
 <script src="assets/app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
+    // A worker that takes over after this page has loaded belongs to a newer
+    // build. Reload once so the page, and the manifest the browser judges it
+    // by, come from the new worker instead of the one it replaced.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const SCROLL_KEY = 'bhagavata-scroll-y';
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return;
+      try { sessionStorage.setItem(SCROLL_KEY, String(window.scrollY)); } catch (_) {}
+      window.location.reload();
+    });
     window.addEventListener('load', () => {
+      try {
+        const y = Number(sessionStorage.getItem(SCROLL_KEY));
+        if (y > 0) { sessionStorage.removeItem(SCROLL_KEY); window.scrollTo(0, y); }
+      } catch (_) {}
       navigator.serviceWorker.register('./service-worker.js')
         // update() bypasses the HTTP cache, so a new worker takes over on the
         // next load instead of whenever the cached copy happens to expire.

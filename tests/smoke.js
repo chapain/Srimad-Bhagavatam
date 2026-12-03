@@ -126,6 +126,8 @@ ok(manifestBranchAt > 0 && manifestBranchAt < genericBranchAt &&
   'service worker ले म्यानिफेस्ट सधैँ नेटवर्कबाट पहिले ल्याउँछ');
 ok(html.includes('registration.update()'),
   'पृष्ठले service worker अद्यावधिक गर्न बाध्य पार्छ, ताकि पुरानो worker ढिलो नअड्कियोस्');
+ok(html.includes("addEventListener('controllerchange'") && html.includes('window.location.reload()'),
+  'नयाँ worker ले नियन्त्रण लिएपछि पृष्ठ आफैँ पुनः लोड हुन्छ');
 
 console.log(`\nपास: ${passed}  असफल: ${failures.length}`);
 if (failures.length) process.exit(1);
