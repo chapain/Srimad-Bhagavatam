@@ -2,7 +2,8 @@
 'use strict';
 
 const CACHE_PREFIX = 'bhagavata-study-';
-const CACHE_NAME = `${CACHE_PREFIX}v15`;
+const CACHE_NAME = `${CACHE_PREFIX}v16`;
+const MANIFEST_URL = new URL('./manifest.webmanifest', self.location.href).href;
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,7 +19,8 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      // "reload" bypasses the HTTP cache, so a new worker never stores stale files.
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -52,6 +54,27 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cache = await caches.open(CACHE_NAME);
           return (await cache.match(request)) || (await cache.match('./index.html'));
+        })
+    );
+    return;
+  }
+
+  // The manifest carries the app's identity. A stale copy can make the browser
+  // treat this site as a different, already installed app, so always ask the
+  // network first and keep the cached copy only as an offline fallback.
+  if (url.href === MANIFEST_URL) {
+    event.respondWith(
+      fetch(MANIFEST_URL, { cache: 'no-cache' })
+        .then(async (response) => {
+          if (response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(MANIFEST_URL, response.clone());
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match(MANIFEST_URL)) || Response.error();
         })
     );
     return;

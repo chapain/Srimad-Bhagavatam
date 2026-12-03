@@ -102,8 +102,28 @@ toggle.checked = true;
 toggle.dispatchEvent(new window.Event('change'));
 ok(main.querySelector('#readChk') !== null, 'पढाइ-प्रगति नियन्त्रण रेन्डर');
 const worker = read('service-worker.js');
-ok(worker.includes('v15') && !worker.includes('verse-sources') && !worker.includes('review-manifest'),
+ok(worker.includes('v16') && !worker.includes('verse-sources') && !worker.includes('review-manifest'),
   'service worker ले हटाइएका स्रोत फाइलहरू क्यास गर्दैन');
+
+// म्यानिफेस्टको पहिचान (id) यसै एपको फोल्डरमा सीमित हुनुपर्छ। सापेक्षिक id (जस्तै "./" वा "/")
+// start_url को origin विरुद्ध समाधान हुन्छ, जसले गर्दा एउटै डोमेनका सबै एपको पहिचान साझा हुन्छ।
+const pwaManifest = JSON.parse(read('manifest.webmanifest'));
+const pwaManifestUrl = 'https://chapain.github.io/Srimad-Bhagavatam/manifest.webmanifest';
+const pwaStartUrl = new URL(pwaManifest.start_url, pwaManifestUrl);
+const pwaAppId = pwaManifest.id ? new URL(pwaManifest.id, pwaStartUrl.origin) : pwaStartUrl;
+ok(pwaAppId.origin === pwaStartUrl.origin && pwaAppId.pathname.startsWith('/Srimad-Bhagavatam'),
+  'म्यानिफेस्टको पहिचान यसै एपको फोल्डरमा मात्र सीमित छ');
+ok(new URL(pwaManifest.scope, pwaManifestUrl).pathname.startsWith('/Srimad-Bhagavatam'),
+  'म्यानिफेस्टको scope यसै एपको फोल्डरमा मात्र सीमित छ');
+
+// service worker ले म्यानिफेस्ट क्यासबाट पहिले दिनु हुँदैन, नत्र पुरानो पहिचान फर्किन सक्छ।
+const manifestBranchAt = worker.indexOf('url.href === MANIFEST_URL');
+const genericBranchAt = worker.lastIndexOf('cache.match(request)');
+const manifestBranch = worker.slice(manifestBranchAt, genericBranchAt);
+ok(manifestBranchAt > 0 && manifestBranchAt < genericBranchAt &&
+  manifestBranch.includes('fetch(MANIFEST_URL') &&
+  manifestBranch.indexOf('fetch(MANIFEST_URL') < manifestBranch.indexOf('cache.match(MANIFEST_URL)'),
+  'service worker ले म्यानिफेस्ट सधैँ नेटवर्कबाट पहिले ल्याउँछ');
 
 console.log(`\nपास: ${passed}  असफल: ${failures.length}`);
 if (failures.length) process.exit(1);
