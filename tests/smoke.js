@@ -124,6 +124,8 @@ ok(manifestBranchAt > 0 && manifestBranchAt < genericBranchAt &&
   manifestBranch.includes('fetch(MANIFEST_URL') &&
   manifestBranch.indexOf('fetch(MANIFEST_URL') < manifestBranch.indexOf('cache.match(MANIFEST_URL)'),
   'service worker ले म्यानिफेस्ट सधैँ नेटवर्कबाट पहिले ल्याउँछ');
+ok(html.includes('registration.update()'),
+  'पृष्ठले service worker अद्यावधिक गर्न बाध्य पार्छ, ताकि पुरानो worker ढिलो नअड्कियोस्');
 
 console.log(`\nपास: ${passed}  असफल: ${failures.length}`);
 if (failures.length) process.exit(1);

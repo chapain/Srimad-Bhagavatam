@@ -63,9 +63,13 @@
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js').catch((error) => {
-        console.warn('अफलाइन सेवा सुरु हुन सकेन:', error);
-      });
+      navigator.serviceWorker.register('./service-worker.js')
+        // update() bypasses the HTTP cache, so a new worker takes over on the
+        // next load instead of whenever the cached copy happens to expire.
+        .then((registration) => registration.update())
+        .catch((error) => {
+          console.warn('अफलाइन सेवा सुरु हुन सकेन:', error);
+        });
     });
   }
 </script>
